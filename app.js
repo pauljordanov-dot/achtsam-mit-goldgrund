@@ -165,17 +165,17 @@ function renderFlow() {
         <div class="chips" id="chips">${TRIGGERS.map((t) => `<button class="chip" data-id="${t.id}" aria-pressed="${e.trig.includes(t.id)}">${t.label}</button>`).join("")}</div>
         <label for="note">In ein paar Worten (optional)</label>
         <input type="text" id="note" placeholder="z. B. Deadline Angebot bis 15 Uhr" value="${esc(e.note)}">
-        <div class="row end" style="margin-top:16px"><button class="btn quiet" id="cancel">Abbrechen</button><button class="btn" id="next" ${e.trig.length ? "" : "disabled"}>Weiter</button></div>
+        <div class="row end" style="margin-top:16px"><button class="btn quiet" id="cancel">Abbrechen</button><button class="btn" id="next" ${e.trig.length || e.note.trim() ? "" : "disabled"}>Weiter</button></div>
       </div>`);
     $("#chips").onclick = (ev) => {
       const b = ev.target.closest(".chip"); if (!b) return;
       const id = b.dataset.id;
       e.trig = e.trig.includes(id) ? e.trig.filter((x) => x !== id) : [...e.trig, id];
       b.setAttribute("aria-pressed", e.trig.includes(id));
-      $("#next").disabled = !e.trig.length;
+      $("#next").disabled = !e.trig.length && !e.note.trim();
     };
-    $("#note").oninput = (ev) => { e.note = ev.target.value; };
-    $("#next").onclick = () => { save(); f.step = "suggest"; renderFlow(); };
+    $("#note").oninput = (ev) => { e.note = ev.target.value; $("#next").disabled = !e.trig.length && !e.note.trim(); };
+    $("#next").onclick = () => { if (!e.trig.length) e.trig = ["sonst"]; save(); f.step = "suggest"; renderFlow(); };
     $("#cancel").onclick = () => { save(); endFlow(); };
     return;
   }
@@ -485,7 +485,7 @@ function renderReport() {
       const ex = byId[e.ex]; const labels = Object.fromEntries(ex.steps.flatMap((s) => s.f || []).map((f) => [f.id, f.l]));
       return `<details><summary>${new Date(e.ts).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "short" })} · ${esc(ex.title)}</summary><dl>${Object.entries(e.fields).filter(([, v]) => v && v.trim()).map(([k, v]) => `<dt>${esc(labels[k] || k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></details>`;
     }).join("")}</div>` : ""}
-    <details class="card"><summary><b>Alle Einträge (${list.filter((e) => e.level != null).length})</b> <span class="mute small">zum Ansehen oder Löschen</span></summary><ul class="hist" style="margin-top:10px">${list.filter((e) => e.level != null).slice().reverse().slice(0, 200).map((e) => `<li><span class="lvl" style="background:${lvlColor(e.level)}">${e.level}</span><span style="flex:1">${new Date(e.ts).toLocaleString("de-DE", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}<br><span class="mute small">${esc(e.trig.map(trigLabel).join(", ") || "")}${e.ex ? ` · ${esc(byId[e.ex]?.title)}` : ""}${e.after != null ? ` → ${e.after}` : ""}</span></span><button class="btn quiet" data-del="${e.id}" aria-label="Eintrag löschen">✕</button></li>`).join("")}</ul></details>
+    <details class="card"><summary><b>Alle Einträge (${list.filter((e) => e.level != null).length})</b> <span class="mute small">zum Ansehen oder Löschen</span></summary><ul class="hist" style="margin-top:10px">${list.filter((e) => e.level != null).slice().reverse().slice(0, 200).map((e) => `<li><span class="lvl" style="background:${lvlColor(e.level)}">${e.level}</span><span style="flex:1">${new Date(e.ts).toLocaleString("de-DE", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}<br><span class="mute small">${esc(e.trig.map(trigLabel).join(", ") || "")}${e.note ? ` („${esc(e.note)}“)` : ""}${e.ex ? ` · ${esc(byId[e.ex]?.title)}` : ""}${e.after != null ? ` → ${e.after}` : ""}</span></span><button class="btn quiet" data-del="${e.id}" aria-label="Eintrag löschen">✕</button></li>`).join("")}</ul></details>
     <div class="row"><button class="btn ghost" id="copy">Report als Text kopieren</button></div>`}`);
 
   $("#seg").onclick = (ev) => { const b = ev.target.closest(".chip"); if (!b) return; rep.range = b.dataset.v; if (rep.range === "frei" && !rep.from) { const t = new Date(); rep.to = ymd(t); rep.from = ymd(new Date(t.getTime() - 13 * 864e5)); } renderReport(); };
