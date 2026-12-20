@@ -1,0 +1,16 @@
+# Erinnerungs-Server für „Achtsam mit Goldgrund“
+# Kennt nur die Check-in-Uhrzeiten und die Push-Adresse des Handys, keine Einträge.
+name = "achtsam-push"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+[triggers]
+crons = ["* * * * *"]
+
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "Store"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Store"]

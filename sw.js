@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline nutzbar und zeigt Check-in-Erinnerungen.
 // Er spricht mit keinem Server außer der eigenen App-Adresse.
-const VERSION = "gg-v6";
+const VERSION = "gg-v7";
 const FILES = ["./", "index.html", "styles.css", "app.js", "exercises.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/badge-96.png", "icons/mark.png", "icons/logo.png", "icons/isa.jpg"];
 
 self.addEventListener("install", (e) => {
@@ -46,4 +46,9 @@ self.addEventListener("notificationclick", (e) => {
     if (c) { c.navigate(self.registration.scope + "#heute").catch(() => {}); return c.focus(); }
     return self.clients.openWindow("./#heute");
   }));
+});
+
+// Push vom Erinnerungs-Server: ohne Inhalt, der Text kommt von hier
+self.addEventListener("push", (e) => {
+  e.waitUntil(self.registration.showNotification("Achtsam mit Goldgrund", { body: "Wie gestresst bist du gerade?", icon: "icons/icon-192.png", badge: "icons/badge-96.png", tag: "checkin", renotify: true }));
 });

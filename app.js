@@ -8,6 +8,10 @@ const GIFT = {
   text: "Dieses kleine Geschenk soll dich durch stressige Arbeitstage begleiten und Dir helfen, besser damit umzugehen.\n\nEs erinnert dich daran, kurz innezuhalten, zu bemerken, was in dir los ist, und dir ein paar Minuten für dich zu nehmen.\n\nIn Liebe, Isa",
 };
 
+// ---------- Erinnerungs-Server (Cloudflare Worker) ----------
+// Er kennt nur Check-in-Uhrzeiten und die Push-Adresse, keine Einträge. Leer = aus.
+const PUSH_URL = "";
+
 // ---------- Speicher ----------
 const KEY = "goldgrund-v1";
 const DEFAULTS = {
@@ -538,32 +542,45 @@ function renderSettings() {
       <p class="mute small">Check-ins: ${slots.map(hm).join(", ") || "keine"} Uhr</p>
     </div>
     <div class="card"><h2>Erinnerungen</h2>
-      <p><b>Über den Kalender (am zuverlässigsten):</b> Lege für jede Check-in-Zeit einen wiederkehrenden Termin an. Der Kalender meldet sich dann pünktlich, und ein Tipp auf den Termin führt zur App.</p>
-      <div class="row">${slots.map((t, i) => `<a class="btn ghost" href="${calLink(t)}" target="_blank" rel="noopener">${hm(t)} Uhr</a>`).join("")}</div>
-      <p class="mute small">Im Kalender beim Speichern die Benachrichtigung auf „Zum Zeitpunkt des Termins“ stellen. Wenn du die Zeiten oben änderst, die alten Termine bitte löschen.</p>
-      <p style="margin-top:16px"><b>Über App-Benachrichtigungen (zusätzlich):</b> Android zeigt sie, wenn die App im Hintergrund noch offen ist. Ganz zuverlässig ist das bei Web-Apps leider nicht.</p>
-      <div class="row"><button class="btn ghost" id="notif">Benachrichtigungen ${s.notify ? "ausschalten" : "einschalten"}</button><span class="mute small">Status: ${notifState}</span></div>
+      ${PUSH_URL ? `<p>Zu jeder Check-in-Zeit kommt eine Benachrichtigung aufs Handy, auch wenn die App geschlossen ist.</p>
+      <div class="row"><button class="btn${s.notify ? " ghost" : ""}" id="notif">Erinnerungen ${s.notify ? "ausschalten" : "einschalten"}</button>${s.notify ? `<button class="btn quiet" id="ptest">Test senden</button>` : ""}</div>
+      <p class="mute small" id="pstate">Status: ${s.notify ? "eingeschaltet" : notifState === "blockiert" ? "Benachrichtigungen sind in Android für diese App blockiert" : "aus"}</p>
+      <p class="mute small">Dafür kennt ein kleiner Erinnerungs-Server nur deine Check-in-Uhrzeiten. Stresswerte, Auslöser und Notizen bleiben auf dem Handy.</p>` : `<div class="row"><button class="btn ghost" id="notif">Benachrichtigungen ${s.notify ? "ausschalten" : "einschalten"}</button><span class="mute small">Status: ${notifState}</span></div>`}
+      <details style="margin-top:14px"><summary class="mute">Alternativ: Erinnerungen über den Kalender</summary>
+        <p>Lege für jede Check-in-Zeit einen wiederkehrenden Termin in Google Kalender an:</p>
+        <div class="row">${slots.map((t) => `<a class="btn ghost" href="${calLink(t)}" target="_blank" rel="noopener">${hm(t)} Uhr</a>`).join("")}</div>
+        <p class="mute small">Beim Speichern die Benachrichtigung auf „Zum Zeitpunkt des Termins“ stellen.</p>
+      </details>
     </div>
     <div class="card"><h2>Deine Daten</h2>
-      <p>Alle Einträge sind nur auf diesem Handy gespeichert. Nichts wird ins Internet geschickt. Eine Sicherung landet als Datei in deinen Downloads.</p>
+      <p>Alle Einträge sind nur auf diesem Handy gespeichert und werden nie ins Internet geschickt. Eine Sicherung landet als Datei in deinen Downloads.</p>
       <div class="row"><button class="btn ghost" id="exp">Sicherung speichern</button><label class="btn ghost" style="margin:0">Sicherung laden<input type="file" id="imp" accept="application/json,.json" hidden></label></div>
       <p class="mute small">${db.entries.length} Einträge gespeichert.</p>
       <div class="row" style="margin-top:8px"><button class="btn quiet" id="gift">Begrüßung noch einmal zeigen</button><button class="btn quiet" id="wipe" style="color:var(--hot)">Alle Daten löschen</button></div>
     </div>
     <p class="mute small">Achtsam mit Goldgrund · Übungen nach dem ACT-Ansatz. Die App ersetzt keine ärztliche oder psychotherapeutische Hilfe.</p>`);
-  const upd = () => { save(); renderSettings(); };
+  const upd = () => { save(); renderSettings(); pushSync(); };
   $("#every").onchange = (e) => { s.every = +e.target.value; upd(); };
   $("#from").onchange = (e) => { if (e.target.value) { s.from = e.target.value; upd(); } };
   $("#to").onchange = (e) => { if (e.target.value) { s.to = e.target.value; upd(); } };
   $("#days").onclick = (e) => { const b = e.target.closest(".chip"); if (!b) return; const d = +b.dataset.d; s.days = s.days.includes(d) ? s.days.filter((x) => x !== d) : [...s.days, d]; upd(); };
   $("#notif").onclick = async () => {
-    if (s.notify) { s.notify = false; return upd(); }
-    if (!("Notification" in window)) return;
+    const b = $("#notif"); b.disabled = true;
+    if (s.notify) { s.notify = false; await pushOff(); save(); return renderSettings(); }
+    if (!("Notification" in window)) return renderSettings();
     const p = await Notification.requestPermission();
-    s.notify = p === "granted";
-    if (s.notify) await registerPeriodic();
-    upd();
+    if (p !== "granted") { s.notify = false; save(); return renderSettings(); }
+    s.notify = true;
+    if (PUSH_URL) {
+      const ok = await pushOn();
+      if (!ok) { s.notify = false; save(); renderSettings(); return confirmBox("Die Erinnerungen konnten gerade nicht eingeschaltet werden. Bitte prüfe die Internetverbindung und versuch es noch einmal.", null); }
+    } else await registerPeriodic();
+    save(); renderSettings();
   };
+  $("#ptest") && ($("#ptest").onclick = async () => {
+    const ok = await pushCall("/test", {});
+    $("#pstate").textContent = ok ? "Test gesendet. Die Benachrichtigung sollte gleich erscheinen." : "Test fehlgeschlagen. Bitte Erinnerungen aus- und wieder einschalten.";
+  });
   $("#exp").onclick = () => {
     const blob = new Blob([JSON.stringify(db, null, 1)], { type: "application/json" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `goldgrund-sicherung-${ymd(new Date())}.json`; a.click();
@@ -612,11 +629,43 @@ function confirmBox(text, okLabel, onOk) {
   m.querySelector("#mo")?.addEventListener("click", () => { m.remove(); onOk(); });
 }
 
+// ---------- Push-Erinnerungen ----------
+function deviceId() {
+  if (!db.deviceId) { db.deviceId = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(36).padStart(2, "0")).join("").slice(0, 20); save(); }
+  return db.deviceId;
+}
+async function pushCall(path, extra) {
+  try {
+    const r = await fetch(PUSH_URL + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: deviceId(), ...extra }) });
+    return r.ok && (path !== "/test" || (await r.json()).status < 300);
+  } catch { return false; }
+}
+const b64ToBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+async function pushOn() {
+  try {
+    const r = reg || (await navigator.serviceWorker.ready);
+    const { key } = await (await fetch(PUSH_URL + "/vapid")).json();
+    let sub = await r.pushManager.getSubscription();
+    if (!sub) sub = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
+    return await pushCall("/subscribe", { sub: { endpoint: sub.endpoint }, settings: db.settings, tz: Intl.DateTimeFormat().resolvedOptions().timeZone });
+  } catch { return false; }
+}
+async function pushOff() {
+  if (!PUSH_URL) return;
+  await pushCall("/unsubscribe", {});
+  try { const r = reg || (await navigator.serviceWorker.ready); (await r.pushManager.getSubscription())?.unsubscribe(); } catch {}
+}
+// Zeitplan beim Server aktuell halten (z. B. nach Änderung der Uhrzeiten)
+async function pushSync() {
+  if (!PUSH_URL || !db.settings.notify || Notification.permission !== "granted") return;
+  await pushOn();
+}
+
 // ---------- Service Worker, Benachrichtigungen ----------
 let reg = null;
 async function registerSW() {
   if (!("serviceWorker" in navigator)) return;
-  try { reg = await navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }); reg.update().catch(() => {}); syncSW(); if (db.settings.notify) registerPeriodic(); } catch {}
+  try { reg = await navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }); reg.update().catch(() => {}); syncSW(); if (db.settings.notify) { if (PUSH_URL) pushSync(); else registerPeriodic(); } } catch {}
 }
 async function registerPeriodic() {
   try {
@@ -628,7 +677,7 @@ async function registerPeriodic() {
 }
 // Solange die App offen oder im Hintergrund ist: jede Minute prüfen
 setInterval(async () => {
-  if (!db.settings.notify || !("Notification" in window) || Notification.permission !== "granted") return;
+  if (PUSH_URL || !db.settings.notify || !("Notification" in window) || Notification.permission !== "granted") return;
   const s = lastSlot();
   if (!s || !isDue() || db.notified >= s.getTime()) return;
   db.notified = s.getTime(); save();
