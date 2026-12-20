@@ -51,9 +51,12 @@ const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
 const lvlColor = (l) => l >= 8 ? "#a4472f" : l >= 5 ? "#a8884a" : "#28667a";
 
 // ---------- Check-in-Zeitplan ----------
+// Pause (z. B. Urlaub): von/bis als Datum, beide Tage eingeschlossen
+function pausedOn(day) { const p = db.settings.pause; if (!p || !p.from || !p.to) return false; const d = ymd(day); return d >= p.from && d <= p.to; }
+function pauseActive() { const p = db.settings.pause; return !!(p && p.to && p.to >= ymd(new Date())); }
 function slotsFor(day) {
   const s = db.settings;
-  if (!s.days.includes(day.getDay())) return [];
+  if (!s.days.includes(day.getDay()) || pausedOn(day)) return [];
   const [fh, fm] = s.from.split(":").map(Number), [th, tm] = s.to.split(":").map(Number);
   const start = fh * 60 + fm, end = th * 60 + tm, out = [];
   for (let m = start; m <= end; m += Math.max(30, s.every)) out.push(new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, m));
@@ -63,7 +66,7 @@ function lastSlot(now = new Date()) {
   return slotsFor(dayStart(now)).filter((t) => t <= now).pop() || null;
 }
 function nextSlot(now = new Date()) {
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 400; i++) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
     const n = slotsFor(d).find((t) => t > now);
     if (n) return n;
@@ -129,7 +132,7 @@ function renderHome() {
   const n = nextSlot(), due = isDue(), l = lastCheckin();
   const today = db.entries.filter((e) => e.level != null && e.ts >= dayStart(new Date()).getTime());
   page(`${greeting()}.`, "Wie gestresst bist du gerade?", `
-    ${due ? `<div class="banner">Zeit für einen kurzen Check-in.</div>` : ""}
+    ${pauseActive() && pausedOn(new Date()) ? `<div class="banner">Pause bis ${parseYmd(db.settings.pause.to).toLocaleDateString("de-DE")}. Du bekommst keine Erinnerungen. Einchecken kannst du trotzdem.</div>` : due ? `<div class="banner">Zeit für einen kurzen Check-in.</div>` : ""}
     <div class="card">
       <h2>Dein Stresslevel</h2>
       <div class="scale" id="scale">${[...Array(10)].map((_, i) => `<button data-l="${i + 1}" style="color:${lvlColor(i + 1)}">${i + 1}</button>`).join("")}</div>
@@ -137,7 +140,7 @@ function renderHome() {
     </div>
     <div class="card">
       <div class="row between"><div><b>Heute</b><div class="mute small">${today.length ? `${today.length} Check-in${today.length > 1 ? "s" : ""}, Ø ${fmtNum(avg(today.map((e) => e.level)))}` : "Noch kein Check-in"}</div></div>
-      <div style="text-align:right"><b>Nächster Check-in</b><div class="mute small">${n ? (dayStart(n).getTime() === dayStart(new Date()).getTime() ? "heute " : WD[n.getDay()] + " ") + hm(n) + " Uhr" : "–"}</div></div></div>
+      <div style="text-align:right"><b>Nächster Check-in</b><div class="mute small">${n ? (dayStart(n).getTime() === dayStart(new Date()).getTime() ? "heute " : (n - Date.now() > 6 * 864e5 ? n.toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "numeric" }) : WD[n.getDay()]) + " ") + hm(n) + " Uhr" : "–"}</div></div></div>
       ${l ? `<p class="mute small" style="margin-top:10px">Zuletzt: ${new Date(l.ts).toLocaleString("de-DE", { weekday: "short", hour: "2-digit", minute: "2-digit" })} Uhr, Level ${l.level}${l.after != null ? ` → ${l.after}` : ""}</p>` : ""}
     </div>`);
   $("#scale").onclick = (ev) => {
@@ -541,6 +544,15 @@ function renderSettings() {
       <div class="chips" id="days">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<button class="chip" data-d="${d}" aria-pressed="${s.days.includes(d)}">${WD[d]}</button>`).join("")}</div>
       <p class="mute small">Check-ins: ${slots.map(hm).join(", ") || "keine"} Uhr</p>
     </div>
+    <div class="card"><h2>Pausieren</h2>
+      ${pauseActive() ? `<p><b>Pausiert vom ${parseYmd(s.pause.from).toLocaleDateString("de-DE")} bis ${parseYmd(s.pause.to).toLocaleDateString("de-DE")}.</b> In dieser Zeit kommen keine Erinnerungen.</p>
+      <button class="btn ghost" id="pend">Pause beenden</button>` : `<p>Zum Beispiel im Urlaub: In dieser Zeit kommen keine Erinnerungen.</p>
+      <div class="chips" id="pquick">${[[3, "3 Tage"], [7, "1 Woche"], [14, "2 Wochen"]].map(([d, l]) => `<button class="chip" data-d="${d}">${l}</button>`).join("")}</div>
+      <div class="row"><div style="flex:1"><label for="pdays">Anzahl Tage ab heute</label><input type="number" id="pdays" min="1" max="365" inputmode="numeric" placeholder="z. B. 10"></div></div>
+      <p class="mute small" style="margin:10px 0 0">oder als Zeitraum:</p>
+      <div class="row"><div style="flex:1"><label for="pfrom">Von</label><input type="date" id="pfrom" value="${ymd(new Date())}"></div><div style="flex:1"><label for="pto">Bis</label><input type="date" id="pto"></div></div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="pset">Pause starten</button></div>`}
+    </div>
     <div class="card"><h2>Erinnerungen</h2>
       ${PUSH_URL ? `<p>Zu jeder Check-in-Zeit kommt eine Benachrichtigung aufs Handy, auch wenn die App geschlossen ist.</p>
       <div class="row"><button class="btn${s.notify ? " ghost" : ""}" id="notif">Erinnerungen ${s.notify ? "ausschalten" : "einschalten"}</button>${s.notify ? `<button class="btn quiet" id="ptest">Test senden</button>` : ""}</div>
@@ -580,6 +592,16 @@ function renderSettings() {
   $("#ptest") && ($("#ptest").onclick = async () => {
     const ok = await pushCall("/test", {});
     $("#pstate").textContent = ok ? "Test gesendet. Die Benachrichtigung sollte gleich erscheinen." : "Test fehlgeschlagen. Bitte Erinnerungen aus- und wieder einschalten.";
+  });
+  const setPause = (from, to) => { s.pause = { from, to }; upd(); };
+  $("#pend") && ($("#pend").onclick = () => { s.pause = null; upd(); });
+  $("#pquick") && ($("#pquick").onclick = (e) => { const b = e.target.closest(".chip"); if (!b) return; const t = new Date(); setPause(ymd(t), ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() + +b.dataset.d - 1))); });
+  $("#pset") && ($("#pset").onclick = () => {
+    const n = +$("#pdays").value, t = new Date();
+    if (n >= 1) return setPause(ymd(t), ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() + Math.min(n, 365) - 1)));
+    const f = $("#pfrom").value, to = $("#pto").value;
+    if (f && to && to >= f) return setPause(f, to);
+    confirmBox("Bitte gib eine Anzahl Tage ein oder wähle ein Bis-Datum, das nach dem Von-Datum liegt.", null);
   });
   $("#exp").onclick = () => {
     const blob = new Blob([JSON.stringify(db, null, 1)], { type: "application/json" });

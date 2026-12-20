@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline nutzbar und zeigt Check-in-Erinnerungen.
 // Er spricht mit keinem Server außer der eigenen App-Adresse.
-const VERSION = "gg-v10";
+const VERSION = "gg-v11";
 const FILES = ["./", "index.html", "styles.css", "app.js", "exercises.js", "manifest.webmanifest", "icons/app-192.png", "icons/app-512.png", "icons/badge-ring-96.png", "icons/mark.png", "icons/logo.png", "icons/isa.jpg"];
 
 self.addEventListener("install", (e) => {
@@ -21,6 +21,8 @@ self.addEventListener("fetch", (e) => {
 });
 
 function slotsToday(s, now) {
+  const d = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  if (s.pause && s.pause.from <= d && d <= s.pause.to) return [];
   if (!s.days.includes(now.getDay())) return [];
   const [fh, fm] = s.from.split(":").map(Number), [th, tm] = s.to.split(":").map(Number), out = [];
   for (let m = fh * 60 + fm; m <= th * 60 + tm; m += Math.max(30, s.every)) out.push(new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, m).getTime());

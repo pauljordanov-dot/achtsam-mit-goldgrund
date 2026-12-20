@@ -29,6 +29,7 @@ function localNow(tz, now = new Date()) {
 }
 function isSlot(s, t) {
   if (!s || !Array.isArray(s.days) || !s.days.includes(t.wd)) return false;
+  if (s.pause && s.pause.from <= t.day && t.day <= s.pause.to) return false; // Pause, z. B. Urlaub
   const [fh, fm] = String(s.from).split(":").map(Number), [th, tm] = String(s.to).split(":").map(Number);
   const start = fh * 60 + fm, end = th * 60 + tm, step = Math.max(30, +s.every || 120);
   return t.min >= start && t.min <= end && (t.min - start) % step === 0;
@@ -105,6 +106,8 @@ export default {
         if (!sub || typeof sub.endpoint !== "string" || !/^https:\/\//.test(sub.endpoint)) return json(req, { error: "bad sub" }, 400);
         const st = body.settings || {};
         const settings = { every: +st.every || 120, from: String(st.from || "09:00").slice(0, 5), to: String(st.to || "17:00").slice(0, 5), days: (st.days || []).map(Number).filter((d) => d >= 0 && d <= 6) };
+        const ds = /^\d{4}-\d{2}-\d{2}$/;
+        if (st.pause && ds.test(st.pause.from) && ds.test(st.pause.to)) settings.pause = { from: st.pause.from, to: st.pause.to };
         await s.put(id, { sub: { endpoint: sub.endpoint }, settings, tz: String(body.tz || "Europe/Berlin").slice(0, 60) });
         return json(req, { ok: true });
       }
