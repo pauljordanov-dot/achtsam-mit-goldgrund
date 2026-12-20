@@ -87,3 +87,7 @@ textarea{min-height:96px;resize:vertical}
 .rec-head img{width:56px;height:56px;border-radius:50%;object-fit:cover;border:3px solid #c9a865;flex:none}
 .rec-head b{color:var(--teal);font-size:18px}
 .rec .ex{margin:0;border-color:#c9a865;border-width:2px}
+.choices{display:grid;gap:8px;margin:6px 0 10px}
+.choice{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card)}
+.choice b{font-size:17px}.choice span{font-size:15px;color:var(--mute)}.choice i{font-size:14px;color:var(--mute)}
+.choice[aria-pressed=true]{border-color:var(--teal);background:var(--tealbg)}.choice[aria-pressed=true] b{color:var(--teal)}

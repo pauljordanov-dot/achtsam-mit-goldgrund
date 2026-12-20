@@ -351,7 +351,15 @@ export const EXERCISES = [
     intro: "Unter Stress tappt der Verstand gern in typische Denkfallen. Sie zu erkennen, nimmt ihnen die Wucht.",
     steps: [
       { t: "Welcher Gedanke stresst dich gerade?", f: [{ id: "gedanke", l: "Mein Gedanke", ph: "" }] },
-      { t: "Passt einer dieser Denkfehler? Schwarz-Weiß-Denken, Etikettierung („Ich bin …“), Gedankenlesen oder Wahrsagerei, Mentaler Filter, Muss-Denken, Katastrophisieren, Emotionale Beweisführung („Ich fühle es, also ist es so“).", f: [{ id: "fehler", l: "Mein Denkfehler", ph: "" }] },
+      { t: "Welcher Denkfehler steckt darin? Tippe einen oder mehrere an.", c: { id: "fehler", l: "Mein Denkfehler", opts: [
+        { n: "Schwarz-Weiß-Denken", d: "Alles oder nichts: perfekt oder gescheitert.", b: "„Wenn ich das heute nicht fertig kriege, habe ich versagt.“" },
+        { n: "Etikettierung", d: "Ein pauschales Urteil über mich oder andere.", b: "„Ich bin total unorganisiert.“" },
+        { n: "Gedankenlesen und Wahrsagerei", d: "Vermutungen über andere oder die Zukunft als Tatsache nehmen.", b: "„Er schaut auf die Uhr, er findet mich langweilig.“" },
+        { n: "Mentaler Filter", d: "Eine negative Einzelheit überstrahlt alles andere.", b: "„Ein Kritikpunkt, also war alles schlecht.“" },
+        { n: "Muss-Denken", d: "Starre innere Gebote und Ansprüche.", b: "„Ich muss immer erreichbar sein.“" },
+        { n: "Katastrophisieren", d: "Das schlimmstmögliche Ende ausmalen.", b: "„Wenn das schiefgeht, ist alles vorbei.“" },
+        { n: "Emotionale Beweisführung", d: "Ein Gefühl wird für eine Tatsache gehalten.", b: "„Ich fühle mich überfordert, also schaffe ich es nicht.“" },
+      ] } },
       { t: "Was wäre ein realistischer, freundlicher Alternativgedanke? Was würde ein wohlwollender Kollege sagen?", f: [{ id: "alternative", l: "Alternativgedanke", ph: "" }] },
       { t: "Lies beide Gedanken nebeneinander und atme einmal tief durch.", s: 20 },
     ],

@@ -336,6 +336,7 @@ function renderExercise() {
       ${f.i === 0 ? `<p class="mute">${esc(ex.intro)}</p>` : ""}
       <div class="step">${esc(st.t)}</div>
       ${st.s ? `<div class="timer"><span class="t" id="tt">${fmtT(st.s)}</span><button class="btn ghost" id="tgo">Timer starten</button></div>` : ""}
+      ${st.c ? `<div class="choices" id="choices" role="group" aria-label="${esc(st.c.l)}">${st.c.opts.map((o, i) => `<button class="choice" data-i="${i}" aria-pressed="${(e.fields[st.c.id] || "").split(", ").includes(o.n)}"><b>${esc(o.n)}</b><span>${esc(o.d)}</span><i>${esc(o.b)}</i></button>`).join("")}</div>` : ""}
       ${(st.f || []).map((fl) => `<label for="f_${fl.id}">${esc(fl.l)}</label><textarea id="f_${fl.id}" placeholder="${esc(fl.ph)}">${esc(e.fields[fl.id] || "")}</textarea>`).join("")}
       <div class="row between" style="margin-top:18px">
         <button class="btn quiet" id="prev">${f.i ? "Zurück" : "Abbrechen"}</button>
@@ -343,6 +344,13 @@ function renderExercise() {
       </div>
     </div>
     <p class="mute small">Schritt ${f.i + 1} von ${ex.steps.length}</p>`);
+  if (st.c) $("#choices").onclick = (ev) => {
+    const b = ev.target.closest(".choice"); if (!b) return;
+    const name = st.c.opts[+b.dataset.i].n, cur = (e.fields[st.c.id] || "").split(", ").filter(Boolean);
+    const next = cur.includes(name) ? cur.filter((x) => x !== name) : [...cur, name];
+    e.fields[st.c.id] = next.join(", ");
+    b.setAttribute("aria-pressed", next.includes(name));
+  };
   (st.f || []).forEach((fl) => { $("#f_" + fl.id).oninput = (ev) => { e.fields[fl.id] = ev.target.value; }; });
   if (st.s) {
     let left = st.s, running = false;
@@ -500,7 +508,7 @@ function renderReport() {
     <div class="card"><h2>Tageszeit</h2><p class="mute small">Ø Stresslevel nach Uhrzeit</p><div class="bars">${tod.map((x) => `<div class="bar"><span>${x.l} Uhr</span><div class="track"><i style="width:${(x.avg || 0) * 10}%;background:${x.avg ? lvlColor(x.avg) : "transparent"}"></i></div><span class="v">${x.n ? `Ø ${fmtNum(x.avg)} · ${x.n}×` : "–"}</span></div>`).join("")}</div>
       <h3 style="margin-top:18px">Wochentag</h3><div class="bars">${wd.map((x) => `<div class="bar"><span>${x.l}</span><div class="track"><i style="width:${(x.avg || 0) * 10}%;background:${x.avg ? lvlColor(x.avg) : "transparent"}"></i></div><span class="v">${x.n ? `Ø ${fmtNum(x.avg)} · ${x.n}×` : "–"}</span></div>`).join("")}</div></div>
     ${notes.length ? `<div class="card notes"><h2>Deine Gedanken und Gefühle</h2><p class="mute small">Was du in den Übungen aufgeschrieben hast</p>${notes.slice(0, 60).map((e) => {
-      const ex = byId[e.ex]; const labels = Object.fromEntries(ex.steps.flatMap((s) => s.f || []).map((f) => [f.id, f.l]));
+      const ex = byId[e.ex]; const labels = Object.fromEntries(ex.steps.flatMap((s) => [...(s.f || []), ...(s.c ? [s.c] : [])]).map((f) => [f.id, f.l]));
       return `<details><summary>${new Date(e.ts).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "short" })} · ${esc(ex.title)}</summary><dl>${Object.entries(e.fields).filter(([, v]) => v && v.trim()).map(([k, v]) => `<dt>${esc(labels[k] || k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></details>`;
     }).join("")}</div>` : ""}
     <details class="card"><summary><b>Alle Einträge (${list.filter((e) => e.level != null).length})</b> <span class="mute small">zum Ansehen oder Löschen</span></summary><ul class="hist" style="margin-top:10px">${list.filter((e) => e.level != null).slice().reverse().slice(0, 200).map((e) => `<li><span class="lvl" style="background:${lvlColor(e.level)}">${e.level}</span><span style="flex:1">${new Date(e.ts).toLocaleString("de-DE", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}<br><span class="mute small">${esc(e.trig.map(trigLabel).join(", ") || "")}${e.note ? ` („${esc(e.note)}“)` : ""}${e.ex ? ` · ${esc(byId[e.ex]?.title)}` : ""}${e.after != null ? ` → ${e.after}` : ""}</span></span><button class="btn quiet" data-del="${e.id}" aria-label="Eintrag löschen">✕</button></li>`).join("")}</ul></details>
