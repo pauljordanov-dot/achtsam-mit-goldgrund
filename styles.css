@@ -87,3 +87,4 @@ textarea{min-height:96px;resize:vertical}
 .rec-head img{width:56px;height:56px;border-radius:50%;object-fit:cover;border:3px solid #c9a865;flex:none}
 .rec-head b{color:var(--teal);font-size:18px}
 .rec .ex{margin:0;border-color:#c9a865;border-width:2px}
+.giftpic{margin:6px 0 18px}.giftpic img{display:block;width:100%;border-radius:16px;box-shadow:0 6px 24px rgb(0 0 0/.18)}.giftpic figcaption{margin-top:10px;font-size:19px;font-style:italic;color:var(--teal);text-align:center}

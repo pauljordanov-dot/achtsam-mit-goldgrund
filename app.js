@@ -5,12 +5,17 @@ import { EXERCISES, TRIGGERS, CATEGORIES, byId } from "./exercises.js";
 // ---------- Persönliche Begrüßung beim ersten Öffnen ----------
 const GIFT = {
   title: "Frohe Weihnachten, Schatz!",
+  caption: "Das ist alles, was wirklich wichtig ist...",
   text: "Dieses kleine Geschenk soll dich durch stressige Arbeitstage begleiten und Dir helfen, besser damit umzugehen.\n\nEs erinnert dich daran, kurz innezuhalten, zu bemerken, was in dir los ist, und dir ein paar Minuten für dich zu nehmen.\n\nIn Liebe, Isa",
 };
 
 // ---------- Erinnerungs-Server (Cloudflare Worker) ----------
 // Er kennt nur Check-in-Uhrzeiten und die Push-Adresse, keine Einträge. Leer = aus.
 const PUSH_URL = "https://achtsam-push.pauljordanov.workers.dev";
+
+// Foto für die Begrüßung: entweder als Datei in der App (GIFT_PHOTO, öffentlich im Repository)
+// oder nur lokal auf dem Handy gespeichert (db.giftPhoto, über „Mehr“ auswählbar).
+const GIFT_PHOTO = "";
 
 // ---------- Speicher ----------
 const KEY = "goldgrund-v1";
@@ -118,6 +123,7 @@ function renderGift() {
   app.innerHTML = `<div class="gift"><div class="inner">
     <img class="logo" src="icons/logo.png" alt="Goldgrund – Neuropsychologie &amp; Innere Stärke">
     <h1>${esc(GIFT.title)}</h1><p>${esc(GIFT.text)}</p>
+    ${GIFT_PHOTO || db.giftPhoto ? `<figure class="giftpic"><img src="${GIFT_PHOTO || db.giftPhoto}" alt=""><figcaption>${esc(GIFT.caption)}</figcaption></figure>` : ""}
     <p class="small">Alles, was du hier einträgst, bleibt nur auf diesem Handy.</p>
     <button class="btn" id="go">Los geht's</button></div></div>`;
   $("#go").onclick = () => { db.welcomed = true; save(); route(); };
@@ -568,7 +574,8 @@ function renderSettings() {
       <p>Alle Einträge sind nur auf diesem Handy gespeichert und werden nie ins Internet geschickt. Eine Sicherung landet als Datei in deinen Downloads.</p>
       <div class="row"><button class="btn ghost" id="exp">Sicherung speichern</button><label class="btn ghost" style="margin:0">Sicherung laden<input type="file" id="imp" accept="application/json,.json" hidden></label></div>
       <p class="mute small">${db.entries.length} Einträge gespeichert.</p>
-      <div class="row" style="margin-top:8px"><button class="btn quiet" id="gift">Begrüßung noch einmal zeigen</button><button class="btn quiet" id="wipe" style="color:var(--hot)">Alle Daten löschen</button></div>
+      <div class="row" style="margin-top:8px"><label class="btn quiet" style="margin:0">${db.giftPhoto ? "Begrüßungsfoto ändern" : "Foto zur Begrüßung hinzufügen"}<input type="file" id="gphoto" accept="image/*" hidden></label>${db.giftPhoto ? `<button class="btn quiet" id="gphotodel">Foto entfernen</button>` : ""}</div>
+      <div class="row"><button class="btn quiet" id="gift">Begrüßung noch einmal zeigen</button><button class="btn quiet" id="wipe" style="color:var(--hot)">Alle Daten löschen</button></div>
     </div>
     <p class="mute small">Achtsam mit Goldgrund · Übungen nach dem ACT-Ansatz. Die App ersetzt keine ärztliche oder psychotherapeutische Hilfe.</p>`);
   const upd = () => { save(); renderSettings(); pushSync(); };
@@ -619,6 +626,17 @@ function renderSettings() {
       save(); renderSettings();
     } catch { confirmBox("Diese Datei ist keine gültige Sicherung.", null); }
   };
+  $("#gphoto").onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const bmp = await createImageBitmap(f);
+      const sc = Math.min(1, 900 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement("canvas"); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      db.giftPhoto = c.toDataURL("image/jpeg", 0.82); save(); db.welcomed = false; save(); route();
+    } catch { confirmBox("Das Foto konnte nicht geladen werden.", null); }
+  };
+  $("#gphotodel") && ($("#gphotodel").onclick = () => { db.giftPhoto = null; save(); renderSettings(); });
   $("#gift").onclick = () => { db.welcomed = false; save(); route(); };
   $("#wipe").onclick = () => confirmBox("Wirklich alle Einträge löschen? Das kann nicht rückgängig gemacht werden.", "Alles löschen", () => { db.entries = []; save(); renderSettings(); });
 }
