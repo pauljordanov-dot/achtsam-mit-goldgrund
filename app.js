@@ -263,7 +263,9 @@ function suggest(e) {
   const uses = (id) => done.filter((x) => x.ex === id).length;
   const lastUse = (id) => done.filter((x) => x.ex === id).at(-1)?.ts || 0;
   const N = done.length + 1;
-  const trigText = e.trig.map(trigLabel).join(" und ");
+  const named = e.trig.filter((t) => t !== "sonst").map(trigLabel);
+  // Bei „Etwas anderes“ oder nur Freitext: allgemeiner Satz statt Auslöser-Name
+  const trigText = named.length ? named.join(" und ") : "Deinem Stressthema";
 
   const scored = pool.map((ex) => {
     const n = uses(ex.id);
@@ -276,7 +278,7 @@ function suggest(e) {
         s += Math.max(-2, Math.min(3, eff.drop)) * 1.2;
         if (eff.drop >= 1) why = `Hat dir ${effT ? "bei " + trigText + " " : ""}bisher im Schnitt um ${fmtNum(eff.drop)} Punkte geholfen.`;
       }
-      if (!why && hits) why = "Passt gut zu Deinem Stressthema.";
+      if (!why && hits) why = `Passt gut zu ${trigText}.`;
     } else {
       // seltene Kategorien bevorzugen
       const catUses = done.filter((x) => byId[x.ex]?.cat === ex.cat).length;
@@ -293,7 +295,7 @@ function suggest(e) {
   // Alle paar Male bewusst etwas Neues empfehlen, damit das Repertoire wächst
   const fresh = scored.filter((p) => p.n === 0 && (!high || p.ex.tags.some((t) => e.trig.includes(t))));
   let rec = scored[0];
-  if (fresh.length && rec.n > 0 && done.length % 3 === 2) { rec = fresh[0]; rec.why = high ? "Neu für dich und passt gut zu Deinem Stressthema." : "Neu für dich. So wächst dein Repertoire."; }
+  if (fresh.length && rec.n > 0 && done.length % 3 === 2) { rec = fresh[0]; rec.why = high ? `Neu für dich und passt gut zu ${trigText}.` : "Neu für dich. So wächst dein Repertoire."; }
 
   const rest = scored.filter((p) => p !== rec);
   const alts = [];
