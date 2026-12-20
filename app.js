@@ -10,7 +10,7 @@ const GIFT = {
 
 // ---------- Erinnerungs-Server (Cloudflare Worker) ----------
 // Er kennt nur Check-in-Uhrzeiten und die Push-Adresse, keine Einträge. Leer = aus.
-const PUSH_URL = "";
+const PUSH_URL = "https://achtsam-push.pauljordanov.workers.dev";
 
 // ---------- Speicher ----------
 const KEY = "goldgrund-v1";

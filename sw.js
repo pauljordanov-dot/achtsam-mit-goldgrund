@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline nutzbar und zeigt Check-in-Erinnerungen.
 // Er spricht mit keinem Server außer der eigenen App-Adresse.
-const VERSION = "gg-v7";
+const VERSION = "gg-v8";
 const FILES = ["./", "index.html", "styles.css", "app.js", "exercises.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/badge-96.png", "icons/mark.png", "icons/logo.png", "icons/isa.jpg"];
 
 self.addEventListener("install", (e) => {
