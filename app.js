@@ -172,9 +172,18 @@ function renderFlow() {
       const id = b.dataset.id;
       e.trig = e.trig.includes(id) ? e.trig.filter((x) => x !== id) : [...e.trig, id];
       b.setAttribute("aria-pressed", e.trig.includes(id));
-      $("#next").disabled = !e.trig.length && !e.note.trim();
+      $("#next").disabled = !e.trig.length;
     };
-    $("#note").oninput = (ev) => { e.note = ev.target.value; $("#next").disabled = !e.trig.length && !e.note.trim(); };
+    $("#note").oninput = (ev) => {
+      e.note = ev.target.value;
+      const has = !!e.note.trim();
+      // Freitext wählt automatisch „Etwas anderes“, wenn noch kein Auslöser gewählt ist
+      if (has && !e.trig.length) { e.trig = ["sonst"]; f.autoSonst = true; }
+      if (!has && f.autoSonst && e.trig.length === 1 && e.trig[0] === "sonst") { e.trig = []; }
+      if (!has) f.autoSonst = false;
+      const chip = $('.chip[data-id="sonst"]'); if (chip) chip.setAttribute("aria-pressed", e.trig.includes("sonst"));
+      $("#next").disabled = !e.trig.length;
+    };
     $("#next").onclick = () => { if (!e.trig.length) e.trig = ["sonst"]; save(); f.step = "suggest"; renderFlow(); };
     $("#cancel").onclick = () => { save(); endFlow(); };
     return;
