@@ -194,7 +194,7 @@ function renderFlow() {
     const { rec, alts } = f.options;
     page(high ? "Ein paar Minuten für dich" : "Schön, dass es gerade ruhig ist", high ? "Wähle eine Übung, höchstens 10 Minuten." : "Nutze den Moment für Werte, Commitment oder Dankbarkeit.", `
       <div class="rec">
-        <div class="rec-head"><img src="icons/isa.jpg" alt="Isa" width="56" height="56"><div><b>Ich empfehle dir jetzt …</b><div class="small">${esc(rec.why || "Das passt gerade gut.")}</div></div></div>
+        <div class="rec-head"><img src="icons/isa.jpg" alt="Isa" width="56" height="56"><div><b>Ich empfehle dir jetzt …</b><div class="small">${esc(rec.why || (high ? "Passt gut zu Deinem Stressthema." : "Das passt gerade gut."))}</div></div></div>
         ${exCard(rec.ex)}
       </div>
       <h3 style="margin:22px 0 10px">Oder probier etwas anderes</h3>
@@ -276,7 +276,7 @@ function suggest(e) {
         s += Math.max(-2, Math.min(3, eff.drop)) * 1.2;
         if (eff.drop >= 1) why = `Hat dir ${effT ? "bei " + trigText + " " : ""}bisher im Schnitt um ${fmtNum(eff.drop)} Punkte geholfen.`;
       }
-      if (!why && hits) why = `Passt gut zu ${trigText}.`;
+      if (!why && hits) why = "Passt gut zu Deinem Stressthema.";
     } else {
       // seltene Kategorien bevorzugen
       const catUses = done.filter((x) => byId[x.ex]?.cat === ex.cat).length;
@@ -293,7 +293,7 @@ function suggest(e) {
   // Alle paar Male bewusst etwas Neues empfehlen, damit das Repertoire wächst
   const fresh = scored.filter((p) => p.n === 0 && (!high || p.ex.tags.some((t) => e.trig.includes(t))));
   let rec = scored[0];
-  if (fresh.length && rec.n > 0 && done.length % 3 === 2) { rec = fresh[0]; rec.why = high ? `Neu für dich und passt gut zu ${trigText}. So wächst dein Repertoire.` : "Neu für dich. So wächst dein Repertoire."; }
+  if (fresh.length && rec.n > 0 && done.length % 3 === 2) { rec = fresh[0]; rec.why = high ? "Neu für dich und passt gut zu Deinem Stressthema." : "Neu für dich. So wächst dein Repertoire."; }
 
   const rest = scored.filter((p) => p !== rec);
   const alts = [];
