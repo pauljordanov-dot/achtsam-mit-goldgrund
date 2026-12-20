@@ -97,13 +97,13 @@ export const EXERCISES = [
     ],
   },
   {
-    id: "geschichte", gg: true, title: "Buchtitel-Technik", cat: "defusion", mode: "hoch", min: 4,
+    id: "geschichte", gg: true, title: "Filmtitel-Technik", cat: "defusion", mode: "hoch", min: 4,
     tags: ["konflikt", "sorge", "technik", "zeit", "kritik"],
-    intro: "Der Verstand schreibt gern immer wieder dieselben Bücher. Wenn du sie am Titel erkennst, musst du ihnen nicht mehr folgen.",
+    intro: "Der Verstand spielt gern immer wieder dieselben Filme ab. Wenn du sie am Titel erkennst, musst du ihnen nicht mehr folgen.",
     steps: [
-      { t: "Stopp. Welches Buch schreibt dein Verstand gerade? Fass seinen Inhalt in einem Satz zusammen und gib ihm einen prägnanten Buchtitel, z. B. „Die Chroniken der Deadline-Angst“.", f: [{ id: "titel", l: "Buchtitel", ph: "Die Chroniken der …" }] },
-      { t: "Wenn dieses Buch das nächste Mal aufgeschlagen wird, sag innerlich: „Ah, da ist wieder das Buch …“ und nenne den Titel. Probier es jetzt ein paarmal.", s: 45 },
-      { t: "Bemerk: Du kannst das Buch kennen, ohne zu tun, was darin steht. Was wäre jetzt ein hilfreicher nächster Schritt?", f: [{ id: "schritt", l: "Hilfreicher nächster Schritt", ph: "" }] },
+      { t: "Stopp. Welcher innere Film läuft gerade? Fass ihn in einem Satz zusammen und gib ihm einen prägnanten Filmtitel, z. B. „Die Chroniken der Deadline-Angst“.", f: [{ id: "titel", l: "Filmtitel", ph: "Die Chroniken der …" }] },
+      { t: "Wenn dieser Film das nächste Mal startet, sag innerlich: „Ah, da läuft wieder der Film …“ und nenne den Titel. Probier es jetzt ein paarmal.", s: 45 },
+      { t: "Bemerk: Du kannst den Film sehen, ohne zu tun, was darin passiert. Was wäre jetzt ein hilfreicher nächster Schritt?", f: [{ id: "schritt", l: "Hilfreicher nächster Schritt", ph: "" }] },
     ],
   },
   {
