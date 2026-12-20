@@ -683,7 +683,7 @@ setInterval(async () => {
   db.notified = s.getTime(); save();
   try {
     const r = reg || (await navigator.serviceWorker.ready);
-    r.showNotification("Achtsam mit Goldgrund", { body: "Wie gestresst bist du gerade?", icon: "icons/icon-192.png", badge: "icons/badge-96.png", tag: "checkin" });
+    r.showNotification("Achtsam mit Goldgrund", { body: "Wie gestresst bist du gerade?", icon: "icons/app-192.png", badge: "icons/badge-96.png", tag: "checkin" });
   } catch {}
   if (!document.hidden && !flow && (location.hash.slice(1) || "heute") === "heute") renderHome();
 }, 60000);
