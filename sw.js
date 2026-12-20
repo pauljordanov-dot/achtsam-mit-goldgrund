@@ -1,7 +1,7 @@
 // Service Worker: macht die App offline nutzbar und zeigt Check-in-Erinnerungen.
 // Er spricht mit keinem Server außer der eigenen App-Adresse.
-const VERSION = "gg-v9";
-const FILES = ["./", "index.html", "styles.css", "app.js", "exercises.js", "manifest.webmanifest", "icons/app-192.png", "icons/app-512.png", "icons/badge-96.png", "icons/mark.png", "icons/logo.png", "icons/isa.jpg"];
+const VERSION = "gg-v10";
+const FILES = ["./", "index.html", "styles.css", "app.js", "exercises.js", "manifest.webmanifest", "icons/app-192.png", "icons/app-512.png", "icons/badge-ring-96.png", "icons/mark.png", "icons/logo.png", "icons/isa.jpg"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -36,7 +36,7 @@ async function maybeRemind() {
   if (!slot || st.last >= slot || st.notified >= slot) return;
   st.notified = slot;
   await c.put("./__state", new Response(JSON.stringify(st)));
-  await self.registration.showNotification("Achtsam mit Goldgrund", { body: "Wie gestresst bist du gerade?", icon: "icons/app-192.png", badge: "icons/badge-96.png", tag: "checkin" });
+  await self.registration.showNotification("Achtsam mit Goldgrund", { body: "Wie gestresst bist du gerade?", icon: "icons/app-192.png", badge: "icons/badge-ring-96.png", tag: "checkin" });
 }
 self.addEventListener("periodicsync", (e) => { if (e.tag === "checkin") e.waitUntil(maybeRemind()); });
 self.addEventListener("notificationclick", (e) => {
@@ -50,5 +50,5 @@ self.addEventListener("notificationclick", (e) => {
 
 // Push vom Erinnerungs-Server: ohne Inhalt, der Text kommt von hier
 self.addEventListener("push", (e) => {
-  e.waitUntil(self.registration.showNotification("Achtsam mit Goldgrund", { body: "Wie gestresst bist du gerade?", icon: "icons/app-192.png", badge: "icons/badge-96.png", tag: "checkin", renotify: true }));
+  e.waitUntil(self.registration.showNotification("Achtsam mit Goldgrund", { body: "Wie gestresst bist du gerade?", icon: "icons/app-192.png", badge: "icons/badge-ring-96.png", tag: "checkin", renotify: true }));
 });
