@@ -614,7 +614,7 @@ function confirmBox(text, okLabel, onOk) {
 let reg = null;
 async function registerSW() {
   if (!("serviceWorker" in navigator)) return;
-  try { reg = await navigator.serviceWorker.register("./sw.js"); syncSW(); if (db.settings.notify) registerPeriodic(); } catch {}
+  try { reg = await navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }); reg.update().catch(() => {}); syncSW(); if (db.settings.notify) registerPeriodic(); } catch {}
 }
 async function registerPeriodic() {
   try {
@@ -638,5 +638,7 @@ setInterval(async () => {
 }, 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !flow && (location.hash.slice(1) || "heute") === "heute" && db.welcomed) renderHome(); });
 
+let reloaded = false;
+navigator.serviceWorker?.addEventListener("controllerchange", () => { if (reloaded || flow) return; reloaded = true; location.reload(); });
 registerSW();
 route();

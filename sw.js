@@ -1,6 +1,6 @@
 // Service Worker: macht die App offline nutzbar und zeigt Check-in-Erinnerungen.
 // Er spricht mit keinem Server außer der eigenen App-Adresse.
-const VERSION = "gg-v5";
+const VERSION = "gg-v6";
 const FILES = ["./", "index.html", "styles.css", "app.js", "exercises.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/badge-96.png", "icons/mark.png", "icons/logo.png", "icons/isa.jpg"];
 
 self.addEventListener("install", (e) => {
@@ -14,7 +14,8 @@ self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request).then((r) => { const copy = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); return r; })
+    // no-cache: immer beim Server nachfragen, damit Updates sofort ankommen
+    fetch(e.request.url, { cache: "no-cache", credentials: "same-origin" }).then((r) => { const copy = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); return r; })
       .catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match("./")))
   );
 });
